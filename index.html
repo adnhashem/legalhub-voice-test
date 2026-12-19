@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>تجربة صيغة الرسائل الصوتية</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--mute:light-dark(#666,#aaa);--line:light-dark(#ddd,#333);--acc:#e4002b;--ok:#0a7d3b;--bad:#c62828}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:30px;line-height:1.15;margin:8px 0 4px;border-top:6px solid var(--acc);padding-top:14px}
+h2{font-size:20px;margin:28px 0 8px}
+p,li{color:var(--ink)}
+.mute{color:var(--mute);font-size:15px}
+section{border-top:1px solid var(--line);padding-top:4px}
+button,select,input[type=file]{font:inherit;font-size:16px;min-height:44px}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);color:var(--ink);text-decoration:none}
+button{padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:light-dark(#f4f4f4,#1c1c1c);color:var(--ink);cursor:pointer}
+button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select{padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.timer{font-size:34px;font-variant-numeric:tabular-nums;font-weight:700;direction:ltr}
+audio{width:100%;margin:6px 0}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:14px;font-weight:600}
+.yes{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.no{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.wait{background:color-mix(in srgb,var(--mute) 15%,transparent);color:var(--mute)}
+code,.ltr{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+#err{color:var(--bad);font-weight:600}
+textarea{width:100%;min-height:180px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;direction:ltr;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>تجربة صيغة الرسائل الصوتية</h1>
+<p class="mute">صفحة تجربة لكرت 390. ما ترسل شي لأي خادم: كل شي يصير داخل هالمتصفح. افتحها على كل جهاز (كمبيوتر Chrome، آيفون Safari، أندرويد Chrome) وسوّ الخطوات الثلاث، وبالأخير انسخ النتيجة وأرسلها.</p>
+
+<section>
+<h2>١. هالجهاز</h2>
+<table id="info"></table>
+</section>
+
+<section>
+<h2>٢. سجّل صوتك</h2>
+<p class="mute">اختر الصيغة (أول وحدة هي اللي بنستخدمها لو صارت هي الأنسب)، اضغط «ابدأ التسجيل»، تكلم ثواني، ثم «أوقف». بعدها شغّل التسجيل وتأكد أنه يطلع صوت.</p>
+<div class="row"><label for="fmt">الصيغة:</label><select id="fmt"></select></div>
+<div class="row">
+  <button id="rec" class="primary">ابدأ التسجيل</button>
+  <button id="stop" disabled>أوقف</button>
+  <span class="timer" id="timer">0:00</span><span class="mute">/ 5:00</span>
+</div>
+<p id="err" role="alert"></p>
+<div id="mine"></div>
+</section>
+
+<section>
+<h2>٣. شغّل تسجيلات الأجهزة الثانية</h2>
+<p class="mute">كل ملف من هذي بنفس الصيغة اللي يسجّل فيها جهاز ثاني. شغّل كل واحد وقول إذا سمعته (ثلاث نغمات طالعة ثم نغمة أطول).</p>
+<div id="samples"></div>
+<h2>٤. ملف من جهاز ثاني (اختياري)</h2>
+<p class="mute">لو نزّلت تسجيلك من جهاز ثاني ونقلته لهالجهاز (واتساب، إيميل، AirDrop)، افتحه هنا.</p>
+<div class="row"><input type="file" id="pick" accept="audio/*,video/mp4,video/webm,.webm,.mp4,.m4a,.ogg"></div>
+<div id="picked"></div>
+</section>
+
+<section>
+<h2>٥. النتيجة</h2>
+<p class="mute">انسخها وأرسلها لي.</p>
+<div class="row"><button id="copy" class="primary">انسخ النتيجة</button><span id="copied" class="mute"></span></div>
+<textarea id="out" readonly></textarea>
+</section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MAX_SEC = 300;
+
+const RECORD_TYPES = [
+  'audio/mp4;codecs=mp4a.40.2',
+  'audio/mp4',
+  'audio/webm;codecs=opus',
+  'audio/webm',
+  'audio/ogg;codecs=opus',
+];
+const PLAY_TYPES = [
+  'audio/mp4; codecs="mp4a.40.2"',
+  'audio/mp4; codecs="opus"',
+  'audio/webm; codecs="opus"',
+  'audio/ogg; codecs="opus"',
+  'audio/mpeg',
+];
+const SAMPLES = [
+  {file:'sample-iphone-mp4-aac.mp4', label:'صيغة الآيفون (MP4 / AAC)', type:'audio/mp4'},
+  {file:'sample-chrome-webm-opus.webm', label:'صيغة Chrome القديمة (WebM / Opus)', type:'audio/webm'},
+  {file:'sample-chrome-mp4-opus.mp4', label:'صيغة Chrome الجديدة (MP4 / Opus)', type:'audio/mp4'},
+];
+
+const result = {device:{}, record:{}, samples:{}, picked:null};
+
+// 1. device
+const hasRec = typeof MediaRecorder !== 'undefined';
+const canRec = t => { try { return hasRec && MediaRecorder.isTypeSupported(t); } catch { return false; } };
+const probe = document.createElement('audio');
+result.device = {
+  userAgent: navigator.userAgent,
+  secure: window.isSecureContext,
+  mediaRecorder: hasRec,
+  getUserMedia: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+  canRecord: Object.fromEntries(RECORD_TYPES.map(t => [t, canRec(t)])),
+  canPlay: Object.fromEntries(PLAY_TYPES.map(t => [t, probe.canPlayType(t) || 'no'])),
+};
+const yn = v => v === true || v === 'probably' || v === 'maybe'
+  ? `<span class="tag yes">${v === true ? 'نعم' : esc(v)}</span>`
+  : `<span class="tag no">${v === false ? 'لا' : esc(v)}</span>`;
+$('info').innerHTML =
+  `<tr><td>المتصفح</td><td><span class="ltr">${esc(navigator.userAgent)}</span></td></tr>` +
+  `<tr><td>اتصال آمن (HTTPS)</td><td>${yn(result.device.secure)}</td></tr>` +
+  `<tr><td>يقدر يسجّل</td><td>${yn(hasRec && result.device.getUserMedia)}</td></tr>` +
+  RECORD_TYPES.map(t => `<tr><td>يسجّل <span class="ltr">${esc(t)}</span></td><td>${yn(result.device.canRecord[t])}</td></tr>`).join('') +
+  PLAY_TYPES.map(t => `<tr><td>يشغّل <span class="ltr">${esc(t)}</span></td><td>${yn(result.device.canPlay[t])}</td></tr>`).join('');
+
+// 2. record
+const supported = RECORD_TYPES.filter(canRec);
+$('fmt').innerHTML = (supported.length ? supported : ['']).map(t =>
+  `<option value="${esc(t)}">${t ? esc(t) : 'اختيار المتصفح'}</option>`).join('');
+if (!hasRec || !result.device.getUserMedia) {
+  $('rec').disabled = true;
+  $('err').textContent = 'هالمتصفح ما يقدر يسجّل صوت.';
+}
+
+let recorder, chunks = [], stream, started = 0, tick, stopTimer;
+const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+$('rec').addEventListener('click', async () => {
+  $('err').textContent = '';
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: true});
+  } catch (e) {
+    result.record.permission = e.name;
+    $('err').textContent = e.name === 'NotAllowedError'
+      ? 'رفضت المايكروفون. اسمح له من إعدادات المتصفح (رمز القفل جنب العنوان، أو إعدادات Safari ← المايكروفون) ثم جرّب مرة ثانية.'
+      : 'ما قدرنا نفتح المايكروفون: ' + e.name;
+    render();
+    return;
+  }
+  result.record.permission = 'granted';
+  const asked = $('fmt').value;
+  try {
+    recorder = asked ? new MediaRecorder(stream, {mimeType: asked}) : new MediaRecorder(stream);
+  } catch (e) {
+    $('err').textContent = 'هالصيغة ما اشتغلت: ' + e.name;
+    stream.getTracks().forEach(t => t.stop());
+    return;
+  }
+  chunks = [];
+  recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  recorder.onstop = () => {
+    clearInterval(tick); clearTimeout(stopTimer);
+    stream.getTracks().forEach(t => t.stop());
+    const seconds = (Date.now() - started) / 1000;
+    const type = recorder.mimeType || asked || chunks[0]?.type || '';
+    const blob = new Blob(chunks, {type});
+    showRecording(blob, asked, type, seconds);
+    $('rec').disabled = false; $('stop').disabled = true;
+  };
+  recorder.start(1000);
+  started = Date.now();
+  $('rec').disabled = true; $('stop').disabled = false;
+  $('timer').textContent = '0:00';
+  tick = setInterval(() => { $('timer').textContent = fmtTime((Date.now() - started) / 1000); }, 250);
+  stopTimer = setTimeout(() => { if (recorder.state === 'recording') recorder.stop(); }, MAX_SEC * 1000);
+});
+$('stop').addEventListener('click', () => { if (recorder && recorder.state === 'recording') recorder.stop(); });
+
+const head = async blob => {
+  const b = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+  return Array.from(b, x => x.toString(16).padStart(2, '0')).join(' ');
+};
+const extFor = t => t.includes('mp4') ? 'mp4' : t.includes('webm') ? 'webm' : t.includes('ogg') ? 'ogg' : 'bin';
+
+async function showRecording(blob, asked, type, seconds) {
+  const url = URL.createObjectURL(blob);
+  const name = `voice-${Date.now()}.${extFor(type)}`;
+  const firstBytes = await head(blob);
+  result.record = {...result.record, asked, actualType: type, bytes: blob.size, seconds: Math.round(seconds * 10) / 10, firstBytes, playsHere: null};
+  $('mine').innerHTML = `<div class="card">
+    <div>الصيغة الفعلية: <span class="ltr">${esc(type || '(غير معروفة)')}</span></div>
+    <div class="mute">${(blob.size / 1024).toFixed(1)} KB · ${seconds.toFixed(1)} ث · أول البايتات <span class="ltr">${esc(firstBytes)}</span></div>
+    <audio controls preload="metadata" src="${url}" id="mineAudio"></audio>
+    <div class="row"><span>سمعت صوتك؟</span><button data-mine="yes">إي</button><button data-mine="no">لا</button><span id="mineMark"></span></div>
+    <div class="row"><a class="btn" href="${url}" download="${esc(name)}">نزّل الملف</a>${navigator.canShare ? '<button id="share">أرسله لجهاز ثاني</button>' : ''}</div>
+  </div>`;
+  document.querySelectorAll('[data-mine]').forEach(b => b.addEventListener('click', () => {
+    result.record.playsHere = b.dataset.mine === 'yes';
+    $('mineMark').innerHTML = yn(result.record.playsHere);
+    render();
+  }));
+  const share = $('share');
+  if (share) share.addEventListener('click', async () => {
+    const file = new File([blob], name, {type});
+    try {
+      if (navigator.canShare({files: [file]})) await navigator.share({files: [file], title: name});
+      else $('err').textContent = 'الإرسال ما يدعم هالملف هنا، استخدم «نزّل الملف».';
+    } catch (e) { if (e.name !== 'AbortError') $('err').textContent = 'ما انرسل: ' + e.name; }
+  });
+  render();
+}
+
+// 3. samples, played from a blob like the real file door will do
+$('samples').innerHTML = SAMPLES.map((s, i) => `<div class="card">
+  <div><b>${esc(s.label)}</b> <span id="auto${i}" class="tag wait">يحمّل…</span></div>
+  <audio controls preload="metadata" id="s${i}"></audio>
+  <div class="row"><span>سمعته؟</span><button data-s="${i}" data-v="yes">إي</button><button data-s="${i}" data-v="no">لا</button><span id="mark${i}"></span></div>
+</div>`).join('');
+
+SAMPLES.forEach(async (s, i) => {
+  const el = $('s' + i);
+  result.samples[s.file] = {loaded: null, heard: null};
+  try {
+    const blob = await (await fetch(s.file)).blob();
+    el.src = URL.createObjectURL(new Blob([blob], {type: s.type}));
+    el.addEventListener('loadedmetadata', () => {
+      result.samples[s.file].loaded = true;
+      result.samples[s.file].duration = Math.round(el.duration * 10) / 10;
+      $('auto' + i).className = 'tag yes'; $('auto' + i).textContent = 'المتصفح فتحه';
+      render();
+    });
+    el.addEventListener('error', () => {
+      result.samples[s.file].loaded = false;
+      $('auto' + i).className = 'tag no'; $('auto' + i).textContent = 'المتصفح رفضه';
+      render();
+    });
+  } catch (e) {
+    result.samples[s.file].loaded = 'fetch failed: ' + e.name;
+    $('auto' + i).className = 'tag no'; $('auto' + i).textContent = 'ما انحمل';
+    render();
+  }
+});
+document.getElementById('samples').addEventListener('click', e => {
+  const b = e.target.closest('[data-s]');
+  if (!b) return;
+  const s = SAMPLES[b.dataset.s];
+  result.samples[s.file].heard = b.dataset.v === 'yes';
+  $('mark' + b.dataset.s).innerHTML = yn(result.samples[s.file].heard);
+  render();
+});
+
+// 4. a file from another device
+$('pick').addEventListener('change', async () => {
+  const f = $('pick').files[0];
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  result.picked = {name: f.name, type: f.type, bytes: f.size, firstBytes: await head(f), loaded: null, heard: null};
+  $('picked').innerHTML = `<div class="card"><div class="ltr">${esc(f.name)} · ${esc(f.type || '?')}</div>
+    <audio controls preload="metadata" src="${url}" id="pa"></audio>
+    <div class="row"><span>سمعته؟</span><button data-p="yes">إي</button><button data-p="no">لا</button><span id="pmark"></span></div></div>`;
+  $('pa').addEventListener('loadedmetadata', () => { result.picked.loaded = true; render(); });
+  $('pa').addEventListener('error', () => { result.picked.loaded = false; render(); });
+  document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
+    result.picked.heard = b.dataset.p === 'yes';
+    $('pmark').innerHTML = yn(result.picked.heard);
+    render();
+  }));
+  render();
+});
+
+// 5. result
+function render() { $('out').value = 'VOICE-TEST 390\n' + JSON.stringify(result, null, 2); }
+render();
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('out').value); $('copied').textContent = 'تم النسخ ✓'; }
+  catch { $('out').select(); $('copied').textContent = 'حدد النص وانسخه يدوياً'; }
+});
+}
+</script>
+</body>
+</html>
